@@ -1,0 +1,35 @@
+{
+  "tree": {
+    "kind": "sequence",
+    "children": [
+      {
+        "kind": "condition",
+        "arg": 0
+      },
+      {
+        "kind": "action",
+        "arg": 2
+      }
+    ]
+  },
+  "ticks": [
+    [
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      0
+    ]
+  ]
+}
