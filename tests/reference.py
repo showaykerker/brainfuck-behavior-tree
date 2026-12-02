@@ -1,7 +1,9 @@
+"""Independent recursive oracle; test only."""
 def reference(tree,ticks):
-    state, frames = {}, []
-    for bb in ticks:
-        bb=list(bb)
+    state,bb,frames={},[0]*4,[]
+    for tick in ticks:
+        for j,v in enumerate(tick):
+            if v!=2: bb[j]=v
         trace=[]
         def visit(node,i):
             k=node["kind"]; a=node.get("arg",0)
@@ -13,10 +15,10 @@ def reference(tree,ticks):
             elif k=="action":
                 state[i]=(state.get(i) or a)-1
                 s=3 if state[i] else 1
-            elif k=="set": bb[a]=1; s=1
+            elif k in ("set","clear"): bb[a]=int(k=="set"); s=1
             else: s=1 if k=="success" else 2
             trace.append((i,s))
             return s
         visit(tree,0)
-        frames.append({"trace":trace,"blackboard":bb})
+        frames.append({"trace":trace,"blackboard":bb.copy()})
     return frames

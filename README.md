@@ -2,26 +2,30 @@
 
 Four years of AI progress, zero improvement in the choice of programming language.
 
-A request from late 2022, finally revisited in 2026: implement a behavior tree in Brainfuck.
+In late 2022, an engineer on a business trip to Australia asked ChatGPT to implement a behavior tree in Brainfuck. Four years later, neither had developed better judgment.
 
-## Run
+## Build and run
+
+Requires Node.js for generation and Python 3.10+ for execution. No third-party packages.
 
 ```sh
+mkdir -p src
+node tools/generate.js > src/runtime.bf
 python bt.py examples/countdown.json
 python visualizer.py examples/countdown.json trace.html
-python -m unittest discover -s tests
+python -m unittest discover -s tests -v
 ```
 
-Open trace.html in a browser. The visualizer displays the actual Brainfuck output, not a simulated Python tree.
+Open trace.html in a browser. Generated runtime is not tracked; CI publishes it with the HTML trace and test log.
 
-## Runtime
+## Architecture
 
-The checked-in src/runtime.bf uses only the eight Brainfuck instructions. tools/generate.js generates the same fixed runtime independently of any input tree. Python only serializes input, interprets Brainfuck and decodes output.
+One fixed pure Brainfuck program dynamically loads a tree. The generator emits a scheduler, not a tree-specific compilation: each heap-indexed slot has a node kind, argument, action state, result, activation flag and continuation phase. A sweep loop activates children and resumes parents until the root returns. All traversal, decisions and state updates execute in Brainfuck. Python only validates and serializes the input, interprets the eight instructions, and decodes output. The recursive Python oracle is test-only.
 
-This first implementation is bounded: seven heap-indexed slots, maximum depth three, binary Sequence and Fallback, boolean Condition, countdown Action, Set, Success and Failure leaves. Reactive composites restart from the first child on every tick; countdown state persists even when a leaf is skipped and resets after success. The four boolean blackboard cells are supplied afresh at each tick and may be modified within that tick. No arbitrary action callbacks, memory composites or automatic halt/reset semantics yet.
+Capacity: 31 nodes, five levels, binary reactive Sequence/Fallback; Condition, countdown Action, Set, Clear, Success and Failure leaves. Statuses: success (1), failure (2), running (3). Countdown state persists when skipped and restarts after success. Four persistent boolean blackboard cells can be overridden at each tick. No external callbacks, decorators, memory composites or automatic halt/reset semantics. Bounded educational interpreter, not a production robotics runtime.
 
-Input: fourteen bytes of node kind and argument pairs in heap order, one tick-count byte, then four blackboard bytes per tick. Node kinds: 0 unused, 1 sequence, 2 fallback, 3 condition, 4 countdown action, 5 set, 6 failure, 7 success. Status: 1 success, 2 failure, 3 running. Output for each tick: pairs of one-based node ID and status in completion order, zero delimiter, then four blackboard bytes.
+Wire format: 62 bytes of heap-ordered kind/argument pairs (0 unused, 1 sequence, 2 fallback, 3 condition, 4 countdown, 5 set, 6 failure, 7 success, 8 clear); one tick-count byte (1–255); four bytes per tick (0/1 override, 2 retain). Output: one-based node ID/status pairs in completion order, zero terminator, four blackboard bytes per tick.
 
-Regenerate: node tools/generate.js > src/runtime.bf
+CI verifies deterministic generation, unit and randomized differential tests, full-depth execution and visualization. The interpreter coalesces contiguous pointer/arithmetic instructions but has no BT-specific opcodes.
 
 MIT license.
